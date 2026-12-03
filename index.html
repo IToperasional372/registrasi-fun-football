@@ -834,7 +834,7 @@
                     <button type="button" onclick="enableAdminManualMode()" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold cursor-pointer">
                         <i class="fa-solid fa-user-plus mr-1"></i> Aktifkan Mode Input Manual Admin (Bypass Kode & Waktu)
                     </button>
-                    <button type="button" onclick="saveInternalCodeSetting()" class="w-full py-2.5 rounded-xl bg-maroon-700 hover:bg-maroon-800 text-white text-sm font-bold cursor-pointer">
+                    <button type="button" id="btn-save-settings" onclick="saveInternalCodeSetting()" class="w-full py-2.5 rounded-xl bg-maroon-700 hover:bg-maroon-800 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold cursor-pointer transition">
                         Simpan Pengaturan Online
                     </button>
                 </div>
@@ -1789,6 +1789,9 @@
         }
 
         async function saveInternalCodeSetting() {
+            const btn = document.getElementById('btn-save-settings');
+            if (btn && btn.disabled) return;
+
             const deadlineVal = document.getElementById('admin-deadline-input').value;
             const htmRaw = document.getElementById('admin-htm-amount').value;
             const parsedHtm = parseInt(htmRaw, 10);
@@ -1814,146 +1817,197 @@
             syncMatchInfoUI();
             syncFormConfigUI();
             updateCountdownUI();
-            if (window.cloudForm && window.cloudForm.isReady()) {
-                await window.cloudForm.saveSettings({
-                    deadlineTimestamp,
-                    internalSecretCode,
-                    htmAmount: defaultHtmAmount,
-                    adminSecretPin,
-                    matchInfo
-                });
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan...`;
             }
-            toggleAdminSettingsModal();
-            const codeLabel = internalSecretCode ? `Kode: ${internalSecretCode}` : 'Tanpa Kode Internal';
-            showToast(`Pengaturan disimpan (HTM ${formatRupiah(defaultHtmAmount)} • ${codeLabel})!`, 'success');
+
+            try {
+                if (window.cloudForm && window.cloudForm.isReady()) {
+                    await window.cloudForm.saveSettings({
+                        deadlineTimestamp,
+                        internalSecretCode,
+                        htmAmount: defaultHtmAmount,
+                        adminSecretPin,
+                        matchInfo
+                    });
+                }
+                // Tutup jendela Pengaturan Form secara otomatis
+                const modal = document.getElementById('admin-settings-modal');
+                if (modal) modal.classList.add('hidden');
+
+                const codeLabel = internalSecretCode ? `Kode: ${internalSecretCode}` : 'Tanpa Kode Internal';
+                showToast(`Selesai! Pengaturan online berhasil disimpan (HTM ${formatRupiah(defaultHtmAmount)} • ${codeLabel}).`, 'success');
+            } catch (err) {
+                console.error('Gagal menyimpan pengaturan online:', err);
+                showToast('Gagal menyimpan ke server online. Periksa koneksi lalu coba lagi.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `Simpan Pengaturan Online`;
+                }
+            }
         }
 
         function enableAdminManualMode() {
             state.isAdminManualMode = true;
             document.getElementById('admin-manual-banner').classList.remove('hidden');
-            document.getElementById('internal-code-box').classList.add('hidden');
             document.getElementById('closed-screen').classList.add('hidden');
             document.getElementById('wizard-card').classList.remove('hidden');
-            toggleAdminSettingsModal();
+            document.getElementById('admin-settings-modal').classList.add('hidden');
             closeAdminDashboard();
-            showToast('Mode Input Manual Admin aktif.', 'info');
+            syncFormConfigUI();
+            showToast('Mode Input Manual Admin aktif (bypass kode & batas waktu).', 'info');
         }
 
         function disableAdminManualMode() {
             state.isAdminManualMode = false;
             document.getElementById('admin-manual-banner').classList.add('hidden');
+            syncFormConfigUI();
             updateCountdownUI();
+            showToast('Mode Input Manual Admin dimatikan.', 'info');
         }
 
         function renderAdminDSPTable() {
-            const q = (document.getElementById('adm-search').value || '').toLowerCase();
-            const fCat = document.getElementById('adm-filter-cat').value;
-
-            const timACount = playersList.filter(p => getPlayerTeam(p) === 'A').length;
-            const timBCount = playersList.filter(p => getPlayerTeam(p) === 'B').length;
-            const diff = Math.abs(timACount - timBCount);
-            const htmLunas = playersList.filter(p => p.paymentStatus === 'lunas').reduce((s, p) => s + (Number(p.htmAmount) || 20000), 0);
+            const timA = playersList.filter(p => getPlayerTeam(p) === 'A');
+            const timB = playersList.filter(p => getPlayerTeam(p) === 'B');
+            const htmLunas = playersList
+                .filter(p => p.paymentStatus === 'lunas')
+                .reduce((sum, p) => sum + (Number(p.htmAmount) || 0), 0);
 
             document.getElementById('adm-kpi-total').textContent = playersList.length;
-            document.getElementById('adm-kpi-split').textContent = `Tim A: ${timACount} • Tim B: ${timBCount}`;
-            document.getElementById('adm-kpi-balance').textContent = diff <= 1 ? 'Seimbang' : `Selisih ${diff} Pemain`;
-            document.getElementById('adm-kpi-balance').className = diff <= 1
-                ? 'font-display text-lg font-extrabold text-emerald-700'
-                : 'font-display text-lg font-extrabold text-amber-600';
+            document.getElementById('adm-kpi-split').textContent = `Tim A: ${timA.length} • Tim B: ${timB.length}`;
             document.getElementById('adm-kpi-htm-lunas').textContent = formatRupiah(htmLunas);
+
+            const diff = Math.abs(timA.length - timB.length);
+            const balEl = document.getElementById('adm-kpi-balance');
+            if (playersList.length === 0) {
+                balEl.textContent = 'Belum Ada Pemain';
+                balEl.className = 'font-display text-lg font-extrabold text-slate-400 mt-1';
+            } else if (diff <= 1) {
+                balEl.textContent = 'Seimbang';
+                balEl.className = 'font-display text-lg font-extrabold text-emerald-700 mt-1';
+            } else {
+                balEl.textContent = `Selisih ${diff} Pemain`;
+                balEl.className = 'font-display text-lg font-extrabold text-amber-600 mt-1';
+            }
+
+            const q = (document.getElementById('adm-search').value || '').toLowerCase();
+            const fCat = document.getElementById('adm-filter-cat').value;
 
             const filtered = playersList.filter(p => {
                 const team = getPlayerTeam(p);
                 if (fCat === 'relawan' && team !== 'A') return false;
                 if (fCat === 'non_relawan' && team !== 'B') return false;
-                if (q && !((p.nama || '').toLowerCase().includes(q) || (p.id || '').toLowerCase().includes(q))) return false;
+                if (q && !(
+                    (p.nama || '').toLowerCase().includes(q) ||
+                    (p.id || '').toLowerCase().includes(q) ||
+                    (p.wa || '').toLowerCase().includes(q)
+                )) return false;
                 return true;
             });
 
             const tbody = document.getElementById('adm-dsp-tbody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada pemain yang sesuai filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada data pemain yang sesuai.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(p => {
                 const team = getPlayerTeam(p);
                 const teamBadge = team === 'A'
-                    ? `<span class="px-2 py-0.5 rounded-full bg-maroon-100 text-maroon-800 text-[11px] font-extrabold">Tim A</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[11px] font-extrabold">Tim B</span>`;
+                    ? `<button type="button" onclick="togglePlayerTeam('${p.id}')" title="Klik untuk pindah ke Tim B" class="px-2.5 py-1 rounded-full bg-maroon-100 hover:bg-maroon-200 text-maroon-800 text-[11px] font-extrabold cursor-pointer transition">Tim A <i class="fa-solid fa-repeat ml-1 text-[9px]"></i></button>`
+                    : `<button type="button" onclick="togglePlayerTeam('${p.id}')" title="Klik untuk pindah ke Tim A" class="px-2.5 py-1 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-extrabold cursor-pointer transition">Tim B <i class="fa-solid fa-repeat ml-1 text-[9px]"></i></button>`;
 
-                let htmBtn = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Gratis</span>`;
-                if (p.kategori === 'non_relawan') {
-                    htmBtn = p.paymentStatus === 'lunas'
-                        ? `<button type="button" onclick="togglePaymentStatus('${p.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Lunas</button>`
-                        : `<button type="button" onclick="togglePaymentStatus('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold cursor-pointer">ACC Lunas</button>`;
+                let statusHtml = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Gratis</span>`;
+                if (p.kategori === 'non_relawan' && (Number(p.htmAmount) || 0) > 0) {
+                    if (p.paymentStatus === 'lunas') {
+                        statusHtml = `<button type="button" onclick="togglePlayerPaymentStatus('${p.id}')" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition"><i class="fa-solid fa-check mr-1"></i>Lunas (${formatRupiah(p.htmAmount)})</button>`;
+                    } else {
+                        statusHtml = `<button type="button" onclick="togglePlayerPaymentStatus('${p.id}')" class="px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer transition"><i class="fa-solid fa-clock mr-1"></i>ACC HTM</button>`;
+                    }
                 }
 
                 const delBtn = pendingDeletePlayerId === p.id
-                    ? `<button type="button" onclick="confirmDeletePlayer('${p.id}')" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold cursor-pointer">Hapus?</button>`
+                    ? `<button type="button" onclick="confirmDeletePlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold cursor-pointer">Hapus?</button>`
                     : `<button type="button" onclick="requestDeletePlayer('${p.id}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg cursor-pointer" title="Hapus Pemain"><i class="fa-solid fa-trash"></i></button>`;
 
                 return `
                     <tr class="hover:bg-slate-50/70">
                         <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500">#${p.id}</td>
                         <td class="py-3 px-4">
-                            <p class="font-bold text-slate-900">${p.nama}</p>
+                            <p class="font-bold text-slate-800">${p.nama}</p>
                             <p class="text-[11px] text-slate-500">${p.wa}${p.referensi ? ` • Ref: ${p.referensi}` : ''}</p>
                         </td>
-                        <td class="py-3 px-4">
-                            <div class="flex items-center gap-1.5">
-                                ${teamBadge}
-                                <button type="button" onclick="swapPlayerTeam('${p.id}')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer" title="Tukar Tim">⇄ Tukar</button>
-                            </div>
-                        </td>
-                        <td class="py-3 px-4 text-xs font-semibold text-slate-700">${(p.posisi || []).join(', ')}</td>
-                        <td class="py-3 px-4 text-center">${htmBtn}</td>
+                        <td class="py-3 px-4">${teamBadge}</td>
+                        <td class="py-3 px-4 text-xs font-semibold text-slate-600">${(p.posisi || []).join(', ')}</td>
+                        <td class="py-3 px-4 text-center">${statusHtml}</td>
                         <td class="py-3 px-4 text-right">${delBtn}</td>
                     </tr>
                 `;
             }).join('');
         }
 
-        async function swapPlayerTeam(playerId) {
-            const p = playersList.find(x => x.id === playerId);
-            if (!p) return;
-            p.teamOverride = getPlayerTeam(p) === 'A' ? 'B' : 'A';
-            if (window.cloudForm && window.cloudForm.isReady()) {
-                await window.cloudForm.savePlayer(p);
-            }
+        async function togglePlayerTeam(playerId) {
+            const idx = playersList.findIndex(p => p.id === playerId);
+            if (idx < 0) return;
+            const currentTeam = getPlayerTeam(playersList[idx]);
+            const updated = { ...playersList[idx], teamOverride: currentTeam === 'A' ? 'B' : 'A' };
+            playersList[idx] = updated;
             renderAdminDSPTable();
-            showToast(`${p.nama} dipindahkan ke Tim ${p.teamOverride}.`, 'info');
+            if (window.cloudForm && window.cloudForm.isReady()) {
+                await window.cloudForm.savePlayer(updated).catch(console.error);
+            }
+            showToast(`${updated.nama} dipindahkan ke Tim ${updated.teamOverride}.`, 'info');
         }
 
         async function resetTeamOverrides() {
-            for (const p of playersList) {
+            const changed = [];
+            playersList.forEach((p, idx) => {
                 if (p.teamOverride) {
-                    delete p.teamOverride;
-                    if (window.cloudForm && window.cloudForm.isReady()) {
-                        await window.cloudForm.savePlayer(p);
-                    }
+                    const updated = { ...p, teamOverride: '' };
+                    playersList[idx] = updated;
+                    changed.push(updated);
+                }
+            });
+            renderAdminDSPTable();
+            if (window.cloudForm && window.cloudForm.isReady()) {
+                for (const p of changed) {
+                    await window.cloudForm.savePlayer(p).catch(console.error);
                 }
             }
-            renderAdminDSPTable();
-            showToast('Pembagian tim dikembalikan sesuai kategori asli.', 'info');
+            showToast('Pembagian tim dikembalikan ke kategori awal.', 'info');
         }
 
-        async function togglePaymentStatus(playerId) {
-            const p = playersList.find(x => x.id === playerId);
-            if (!p || p.kategori !== 'non_relawan') return;
-            const willBeLunas = p.paymentStatus !== 'lunas';
-            p.paymentStatus = willBeLunas ? 'lunas' : 'menunggu';
-
-            if (window.cloudForm && window.cloudForm.isReady()) {
-                await window.cloudForm.savePlayer(p);
-                if (willBeLunas) {
-                    await window.cloudForm.syncPlayerHtmToKas(p, loggedInAdmin || 'Admin');
-                } else {
-                    await window.cloudForm.removePlayerHtmFromKas(p.id);
-                }
-            }
+        async function togglePlayerPaymentStatus(playerId) {
+            const idx = playersList.findIndex(p => p.id === playerId);
+            if (idx < 0) return;
+            const p = playersList[idx];
+            const nextStatus = p.paymentStatus === 'lunas' ? 'menunggu' : 'lunas';
+            const updated = { ...p, paymentStatus: nextStatus };
+            playersList[idx] = updated;
             renderAdminDSPTable();
-            showToast(willBeLunas ? `HTM ${p.nama} ACC Lunas & otomatis masuk Buku Kas!` : `Status HTM ${p.nama} dikembalikan ke Menunggu.`, willBeLunas ? 'success' : 'info');
+
+            try {
+                if (window.cloudForm && window.cloudForm.isReady()) {
+                    await window.cloudForm.savePlayer(updated);
+                    if (nextStatus === 'lunas') {
+                        await window.cloudForm.syncPlayerHtmToKas(updated, loggedInAdmin || 'Admin');
+                    } else {
+                        await window.cloudForm.removePlayerHtmFromKas(updated.id);
+                    }
+                }
+                showToast(
+                    nextStatus === 'lunas'
+                        ? `HTM ${updated.nama} di-ACC Lunas & otomatis tercatat di Buku Kas!`
+                        : `Status HTM ${updated.nama} dikembalikan ke Menunggu.`,
+                    nextStatus === 'lunas' ? 'success' : 'info'
+                );
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memperbarui status HTM ke server.', 'error');
+            }
         }
 
         function requestDeletePlayer(playerId) {
@@ -1964,79 +2018,58 @@
         async function confirmDeletePlayer(playerId) {
             pendingDeletePlayerId = null;
             if (window.cloudForm && window.cloudForm.isReady()) {
-                await window.cloudForm.deletePlayer(playerId);
+                await window.cloudForm.deletePlayer(playerId).catch(console.error);
             } else {
                 playersList = playersList.filter(p => p.id !== playerId);
                 syncRegisteredCountUI();
                 renderAdminDSPTable();
             }
-            showToast('Data pemain dihapus dari DSP.', 'success');
+            showToast('Data pemain berhasil dihapus dari DSP.', 'success');
         }
 
         async function handleResetMatchDSP() {
             const btn = document.getElementById('btn-reset-dsp');
             if (!pendingResetMatchConfirm) {
                 pendingResetMatchConfirm = true;
-                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Klik Lagi untuk Kosongkan DSP`;
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> Klik Lagi untuk Konfirmasi Reset`;
+                btn.classList.remove('bg-red-50', 'text-red-700');
+                btn.classList.add('bg-red-600', 'text-white');
                 setTimeout(() => {
                     pendingResetMatchConfirm = false;
-                    btn.innerHTML = `<i class="fa-solid fa-broom mr-1"></i> Reset DSP Match Baru`;
+                    if (btn) {
+                        btn.innerHTML = `<i class="fa-solid fa-broom mr-1"></i> Reset DSP Match Baru`;
+                        btn.classList.remove('bg-red-600', 'text-white');
+                        btn.classList.add('bg-red-50', 'text-red-700');
+                    }
                 }, 4500);
                 return;
             }
+
             pendingResetMatchConfirm = false;
-            btn.innerHTML = `<i class="fa-solid fa-broom mr-1"></i> Reset DSP Match Baru`;
-
-            if (window.cloudForm && window.cloudForm.isReady()) {
-                await window.cloudForm.clearAllPlayers();
-            } else {
-                playersList = [];
-                syncRegisteredCountUI();
-                renderAdminDSPTable();
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mereset...`;
+            try {
+                if (window.cloudForm && window.cloudForm.isReady()) {
+                    await window.cloudForm.clearAllPlayers();
+                } else {
+                    playersList = [];
+                    syncRegisteredCountUI();
+                    renderAdminDSPTable();
+                }
+                showToast('DSP periode lama ditandai Selesai di Google Sheet & form siap untuk match baru!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mereset DSP.', 'error');
+            } finally {
+                btn.innerHTML = `<i class="fa-solid fa-broom mr-1"></i> Reset DSP Match Baru`;
+                btn.classList.remove('bg-red-600', 'text-white');
+                btn.classList.add('bg-red-50', 'text-red-700');
             }
-            showToast('DSP periode sebelumnya ditandai Selesai di Google Sheet & form siap untuk match baru!', 'success');
         }
 
-        // --- 8. SALIN WA & CETAK PDF DSP 2 TIM ---
-        function copyDSPToWA() {
-            const timA = sortPlayersByPosition(playersList.filter(p => getPlayerTeam(p) === 'A'));
-            const timB = sortPlayersByPosition(playersList.filter(p => getPlayerTeam(p) === 'B'));
-            const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-            let txt = `*DSP 2 TIM FUN FOOTBALL biMBA*\n`;
-            txt += `Volunteer Football Community • YPAI 1996\n`;
-            txt += `Hari: ${matchInfo.dayDate}\n`;
-            txt += `Waktu: ${matchInfo.time}\n`;
-            txt += `Tempat: ${matchInfo.venue}\n`;
-            if (matchInfo.mapsUrl) txt += `Maps: ${matchInfo.mapsUrl}\n`;
-            txt += `Update: ${today}\n\n`;
-            txt += `*TIM A — RELAWAN biMBA (${timA.length} Pemain)*\n`;
-            timA.forEach((p, i) => txt += `${i + 1}. ${p.nama} _(${(p.posisi || []).join('/')})_\n`);
-            txt += `\n*TIM B — NON-RELAWAN (${timB.length} Pemain)*\n`;
-            timB.forEach((p, i) => txt += `${i + 1}. ${p.nama} _(${(p.posisi || []).join('/')})_ ${p.paymentStatus === 'lunas' ? '✅' : '⏳'}\n`);
-            txt += `\nTotal: *${playersList.length} Pemain*. Sampai jumpa di lapangan!`;
-
-            document.getElementById('wa-preview-textarea').value = txt;
-            document.getElementById('wa-direct-link').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+        function openWAPreviewModal(text) {
+            document.getElementById('wa-preview-textarea').value = text;
+            document.getElementById('wa-direct-link').href = 'https://wa.me/?text=' + encodeURIComponent(text);
             document.getElementById('wa-preview-modal').classList.remove('hidden');
-            copyText(txt, 'DSP 2 Tim WA');
-        }
-
-        function copySetoranSummary() {
-            const nonRel = playersList.filter(p => p.kategori === 'non_relawan');
-            const lunas = nonRel.filter(p => p.paymentStatus === 'lunas');
-            const total = lunas.reduce((s, p) => s + (Number(p.htmAmount) || 20000), 0);
-
-            let txt = `*REKAP SETORAN HTM FUN FOOTBALL biMBA*\n`;
-            txt += `Total Non-Relawan: ${nonRel.length} pemain\n`;
-            txt += `Sudah ACC Lunas: ${lunas.length} pemain\n`;
-            txt += `Total Setoran Masuk Kas: *${formatRupiah(total)}*\n\n`;
-            lunas.forEach((p, i) => txt += `${i + 1}. ${p.nama} — ${formatRupiah(p.htmAmount || 20000)} (${p.bankTujuan || 'Transfer'})\n`);
-
-            document.getElementById('wa-preview-textarea').value = txt;
-            document.getElementById('wa-direct-link').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
-            document.getElementById('wa-preview-modal').classList.remove('hidden');
-            copyText(txt, 'Rekap Setoran HTM');
         }
 
         function closeWAPreviewModal() {
@@ -2044,7 +2077,56 @@
         }
 
         function copyWAPreviewText() {
-            copyText(document.getElementById('wa-preview-textarea').value, 'Pesan WA');
+            const text = document.getElementById('wa-preview-textarea').value;
+            copyText(text, 'Teks WhatsApp');
+        }
+
+        function copyDSPToWA() {
+            const timA = sortPlayersByPosition(playersList.filter(p => getPlayerTeam(p) === 'A'));
+            const timB = sortPlayersByPosition(playersList.filter(p => getPlayerTeam(p) === 'B'));
+
+            let txt = `*DAFTAR SUSUNAN PEMAIN (DSP) FUN FOOTBALL biMBA*\n`;
+            txt += `Hari: ${matchInfo.dayDate}\n`;
+            txt += `Waktu: ${matchInfo.time}\n`;
+            txt += `Tempat: ${matchInfo.venue}\n`;
+            if (matchInfo.mapsUrl) txt += `Maps: ${matchInfo.mapsUrl}\n`;
+            txt += `Total Pemain: *${playersList.length} Orang*\n\n`;
+
+            txt += `*TIM A — RELAWAN biMBA (${timA.length}):*\n`;
+            if (timA.length === 0) txt += `- Belum ada pemain\n`;
+            timA.forEach((p, i) => {
+                txt += `${i + 1}. ${p.nama} (${(p.posisi || []).join(', ')})\n`;
+            });
+
+            txt += `\n*TIM B — NON-RELAWAN (${timB.length}):*\n`;
+            if (timB.length === 0) txt += `- Belum ada pemain\n`;
+            timB.forEach((p, i) => {
+                const st = p.paymentStatus === 'lunas' ? ' [LUNAS]' : (Number(p.htmAmount) > 0 ? ' [Menunggu]' : '');
+                txt += `${i + 1}. ${p.nama} (${(p.posisi || []).join(', ')})${st}\n`;
+            });
+
+            openWAPreviewModal(txt);
+            copyText(txt, 'DSP 2 Tim');
+        }
+
+        function copySetoranSummary() {
+            const nonRel = playersList.filter(p => p.kategori === 'non_relawan' && (Number(p.htmAmount) || 0) > 0);
+            const lunasList = nonRel.filter(p => p.paymentStatus === 'lunas');
+            const totalLunas = lunasList.reduce((s, p) => s + (Number(p.htmAmount) || 0), 0);
+
+            let txt = `*REKAP SETORAN HTM FUN FOOTBALL biMBA*\n`;
+            txt += `Jadwal: ${matchInfo.dayDate}\n`;
+            txt += `Total ACC Lunas: *${formatRupiah(totalLunas)}* (${lunasList.length}/${nonRel.length} pemain)\n\n`;
+            if (nonRel.length === 0) {
+                txt += `Belum ada peserta berbayar HTM.\n`;
+            } else {
+                nonRel.forEach((p, i) => {
+                    const icon = p.paymentStatus === 'lunas' ? '✅ LUNAS' : '⏳ Menunggu';
+                    txt += `${i + 1}. ${p.nama} — ${formatRupiah(p.htmAmount)} (${p.bankTujuan || 'Transfer'}) ${icon}\n`;
+                });
+            }
+            openWAPreviewModal(txt);
+            copyText(txt, 'Rekap HTM');
         }
 
         function openPrintDSPModal() {
@@ -2052,45 +2134,55 @@
             const timB = sortPlayersByPosition(playersList.filter(p => getPlayerTeam(p) === 'B'));
             const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-            const renderRows = (list) => list.length === 0
-                ? `<tr><td colspan="3" style="padding:8px; text-align:center; color:#94a3b8; border:1px solid #cbd5e1;">Belum ada pemain</td></tr>`
-                : list.map((p, i) => `
-                    <tr>
-                        <td style="padding:6px; border:1px solid #cbd5e1; text-align:center; width:32px;">${i + 1}</td>
-                        <td style="padding:6px; border:1px solid #cbd5e1; font-weight:700;">${p.nama}</td>
-                        <td style="padding:6px; border:1px solid #cbd5e1;">${(p.posisi || []).join(', ')}</td>
-                    </tr>
-                `).join('');
+            const renderTable = (title, bg, list) => `
+                <div style="margin-bottom:18px;">
+                    <div style="background:${bg}; color:#fff; padding:8px 12px; font-weight:800; font-size:12px; border-radius:6px 6px 0 0;">
+                        ${title} (${list.length} Pemain)
+                    </div>
+                    <table style="width:100%; border-collapse:collapse; font-size:11px;">
+                        <thead>
+                            <tr style="background:#f8fafc;">
+                                <th style="padding:6px; border:1px solid #cbd5e1; width:34px; text-align:center;">No</th>
+                                <th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Nama Pemain</th>
+                                <th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Posisi</th>
+                                <th style="padding:6px; border:1px solid #cbd5e1; width:90px; text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${list.length === 0
+                                ? `<tr><td colspan="4" style="padding:10px; border:1px solid #cbd5e1; text-align:center; color:#94a3b8;">Belum ada pemain</td></tr>`
+                                : list.map((p, i) => `
+                                    <tr>
+                                        <td style="padding:6px; border:1px solid #cbd5e1; text-align:center;">${i + 1}</td>
+                                        <td style="padding:6px; border:1px solid #cbd5e1; font-weight:700;">${p.nama}</td>
+                                        <td style="padding:6px; border:1px solid #cbd5e1;">${(p.posisi || []).join(', ')}</td>
+                                        <td style="padding:6px; border:1px solid #cbd5e1; text-align:center;">${p.kategori === 'relawan' ? 'Internal' : (p.paymentStatus === 'lunas' ? 'LUNAS' : 'Menunggu')}</td>
+                                    </tr>
+                                `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
 
             const html = `
-                <div style="font-family: Inter, sans-serif; color: #0f172a;">
+                <div style="font-family: Inter, sans-serif; color:#0f172a;">
                     <div style="border-bottom:3px solid #801321; padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
-                        <img src="${LOGO_BIMBA_URL}" crossorigin="anonymous" referrerpolicy="no-referrer" style="width:50px; height:50px; object-fit:contain;" alt="Logo biMBA">
-                        <div style="text-align:center; flex:1;">
-                            <h1 style="margin:0; font-size:18px; font-weight:800; color:#801321;">DAFTAR SUSUNAN PEMAIN (DSP) 2 TIM</h1>
-                            <p style="margin:3px 0 0; font-size:12px; font-weight:700;">Fun Football Relawan biMBA AIUEO • VFC YPAI 1996</p>
-                            <p style="margin:3px 0 0; font-size:11px; font-weight:700; color:#334155;">${matchInfo.dayDate} • ${matchInfo.time} • ${matchInfo.venue}</p>
-                            <p style="margin:2px 0 0; font-size:10px; color:#64748b;">Dicetak: ${today} • Total: ${playersList.length} Pemain</p>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <img src="${LOGO_BIMBA_URL}" crossorigin="anonymous" referrerpolicy="no-referrer" style="width:44px; height:44px; object-fit:contain;" alt="Logo biMBA">
+                            <div>
+                                <h1 style="margin:0; font-size:17px; font-weight:800; color:#801321;">DAFTAR SUSUNAN PEMAIN (DSP 2 TIM)</h1>
+                                <p style="margin:3px 0 0; font-size:11px; font-weight:600;">Fun Football Relawan biMBA AIUEO • VFC YPAI 1996</p>
+                            </div>
                         </div>
-                        <img src="${LOGO_VFC_URL}" crossorigin="anonymous" referrerpolicy="no-referrer" style="width:50px; height:50px; object-fit:contain;" alt="Logo VFC">
+                        <img src="${LOGO_VFC_URL}" crossorigin="anonymous" referrerpolicy="no-referrer" style="width:44px; height:44px; object-fit:contain;" alt="Logo VFC">
                     </div>
 
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:11px;">
-                        <div>
-                            <div style="background:#801321; color:#fff; padding:6px 10px; font-weight:800; border-radius:6px 6px 0 0;">TIM A — RELAWAN biMBA (${timA.length})</div>
-                            <table style="width:100%; border-collapse:collapse;">
-                                <thead><tr style="background:#f8fafc;"><th style="padding:6px; border:1px solid #cbd5e1;">No</th><th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Nama Pemain</th><th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Posisi</th></tr></thead>
-                                <tbody>${renderRows(timA)}</tbody>
-                            </table>
-                        </div>
-                        <div>
-                            <div style="background:#1e293b; color:#fff; padding:6px 10px; font-weight:800; border-radius:6px 6px 0 0;">TIM B — NON-RELAWAN (${timB.length})</div>
-                            <table style="width:100%; border-collapse:collapse;">
-                                <thead><tr style="background:#f8fafc;"><th style="padding:6px; border:1px solid #cbd5e1;">No</th><th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Nama Pemain</th><th style="padding:6px; border:1px solid #cbd5e1; text-align:left;">Posisi</th></tr></thead>
-                                <tbody>${renderRows(timB)}</tbody>
-                            </table>
-                        </div>
+                    <div style="background:#fefce8; border:1px solid #fde047; border-radius:8px; padding:10px 12px; margin-bottom:16px; font-size:11px;">
+                        <strong>Jadwal:</strong> ${matchInfo.dayDate} (${matchInfo.time}) &nbsp;|&nbsp; <strong>Lokasi:</strong> ${matchInfo.venue} &nbsp;|&nbsp; <strong>Dicetak:</strong> ${today}
                     </div>
+
+                    ${renderTable('TIM A — RELAWAN biMBA', '#801321', timA)}
+                    ${renderTable('TIM B — NON-RELAWAN', '#1e293b', timB)}
                 </div>
             `;
 
@@ -2115,12 +2207,12 @@
             try {
                 await html2pdf().set({
                     margin: 10,
-                    filename: `DSP-2-Tim-Fun-Football-biMBA-${new Date().toISOString().slice(0, 10)}.pdf`,
+                    filename: `DSP-2-Tim-FunFootball-biMBA-${new Date().toISOString().slice(0, 10)}.pdf`,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2, useCORS: true },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
                 }).from(sheet).save();
-                showToast('DSP PDF berhasil diunduh!', 'success');
+                showToast('DSP 2 Tim PDF berhasil diunduh!', 'success');
             } catch (err) {
                 downloadPrintHTML();
             } finally {
