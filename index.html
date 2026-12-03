@@ -144,7 +144,7 @@
                     </h1>
                     <p class="mt-1.5 text-base sm:text-lg font-bold text-white">Relawan biMBA AIUEO</p>
                     <p class="text-xs sm:text-sm font-extrabold tracking-widest text-trophy-400 uppercase mt-0.5">Internal Game</p>
-                    <p class="mt-1 text-xs sm:text-sm italic text-red-100/90">"Mempererat Silaturahmi dan Kerjasama dalam Sepak Bola"</p>
+                    <p class="mt-1 text-xs sm:text-sm italic text-red-100/90">"Tetap Semangat dan Terus Belajar"</p>
 
                     <!-- Counter Terdaftar -->
                     <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/25 border border-white/15 text-xs sm:text-sm font-semibold">
@@ -311,7 +311,7 @@
                                     </span>
                                 </div>
                                 <h3 class="font-display text-lg font-extrabold text-slate-900">YA, Relawan biMBA</h3>
-                                <p class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
+                                <p id="desc-relawan-code" class="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
                                     Khusus Karyawan yang aktif bekerja di biMBA AIUEO / YPAI. <strong class="text-slate-700">Wajib mengisi Kode Internal.</strong>
                                 </p>
                             </div>
@@ -328,7 +328,7 @@
                                     <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg">
                                         <i class="fa-solid fa-users"></i>
                                     </div>
-                                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+                                    <span id="badge-non-relawan-htm" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
                                         HTM Rp 20.000
                                     </span>
                                 </div>
@@ -442,7 +442,7 @@
                 <!-- ==================== LANGKAH 3: PEMBAYARAN HTM / KAS (NON-RELAWAN) ==================== -->
                 <div id="step-3" class="hidden fade-in">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Langkah 3 • Pembayaran HTM / KAS</span>
-                    <h2 class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">Transfer HTM Rp 20.000</h2>
+                    <h2 class="font-display text-2xl font-extrabold text-slate-900 mt-0.5">Transfer HTM <span id="step3-htm-heading">Rp 20.000</span></h2>
                     <p class="text-sm text-slate-500 mt-1">Silakan transfer HTM ke salah satu rekening bendahara di bawah ini, lalu unggah bukti transfernya.</p>
 
                     <!-- Kartu Rekening -->
@@ -506,7 +506,7 @@
                         <label id="transfer-confirm-label" class="flex items-start gap-3 p-4 rounded-2xl border border-amber-300 bg-amber-50/70 cursor-pointer transition">
                             <input type="checkbox" id="check-transfer" class="mt-1 w-4 h-4 accent-amber-600 rounded shrink-0" onchange="document.getElementById('err-transfer').classList.add('hidden')">
                             <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                                Saya menyatakan telah melakukan transfer pembayaran HTM/KAS sebesar <strong>Rp 20.000</strong> ke rekening <strong>SATRIA WIJAYA DIPA</strong>.
+                                Saya menyatakan telah melakukan transfer pembayaran HTM/KAS sebesar <strong id="step3-htm-confirm">Rp 20.000</strong> ke rekening <strong>SATRIA WIJAYA DIPA</strong>.
                             </span>
                         </label>
                         <p id="err-transfer" class="hidden text-xs font-bold text-red-600 -mt-2">
@@ -821,9 +821,14 @@
                     <p class="text-[11px] text-slate-500 mt-1">Form pendaftaran akan otomatis ditutup saat waktu ini terlewati.</p>
                 </div>
                 <div>
-                    <label for="admin-internal-code" class="block text-xs font-bold text-slate-600 mb-1">Kode Internal Relawan biMBA</label>
-                    <input type="text" id="admin-internal-code" placeholder="Default: BIMBA96" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-maroon-600">
-                    <p class="text-[11px] text-slate-500 mt-1.5">Kode ini wajib dimasukkan oleh peserta yang memilih kategori <strong>Relawan biMBA</strong>.</p>
+                    <label for="admin-htm-amount" class="block text-xs font-bold text-slate-600 mb-1">Nominal HTM Non-Relawan (Rp)</label>
+                    <input type="number" id="admin-htm-amount" min="0" step="1000" placeholder="20000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-maroon-600">
+                    <p class="text-[11px] text-slate-500 mt-1">Isi <strong>0</strong> jika peserta Non-Relawan gratis (langkah transfer HTM otomatis dilewati).</p>
+                </div>
+                <div>
+                    <label for="admin-internal-code" class="block text-xs font-bold text-slate-600 mb-1">Kode Internal Relawan biMBA <span class="font-normal text-slate-400">(Opsional)</span></label>
+                    <input type="text" id="admin-internal-code" placeholder="Kosongkan jika tanpa kode internal" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold uppercase tracking-widest focus:outline-none focus:ring-2 focus:ring-maroon-600">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Jika diisi, peserta <strong>Relawan biMBA</strong> wajib memasukkan kode ini. Jika dikosongkan, kolom kode otomatis tidak ditampilkan.</p>
                 </div>
                 <div class="pt-2 border-t border-slate-100 flex flex-col gap-2">
                     <button type="button" onclick="enableAdminManualMode()" class="w-full py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold cursor-pointer">
@@ -895,6 +900,7 @@
         var deadlineTimestamp = Date.now() + (3 * 24 * 60 * 60 * 1000);
         var adminSecretPin = '1996';
         var internalSecretCode = 'BIMBA96';
+        var defaultHtmAmount = 20000;
         var matchInfo = {
             dayDate: 'Minggu, 29 November 2026',
             time: '16:00 - 18.00 WIB',
@@ -955,14 +961,49 @@
         window.applyCloudFormSettings = function(settings) {
             if (!settings) return;
             if (settings.deadlineTimestamp) deadlineTimestamp = Number(settings.deadlineTimestamp);
-            if (settings.internalSecretCode) internalSecretCode = String(settings.internalSecretCode).trim().toUpperCase();
+            if (typeof settings.internalSecretCode !== 'undefined') {
+                internalSecretCode = String(settings.internalSecretCode).trim().toUpperCase();
+            }
+            if (typeof settings.htmAmount !== 'undefined') {
+                defaultHtmAmount = Math.max(0, Number(settings.htmAmount) || 0);
+            }
             if (settings.adminSecretPin) adminSecretPin = String(settings.adminSecretPin).trim();
             if (settings.matchInfo && typeof settings.matchInfo === 'object') {
                 matchInfo = { ...matchInfo, ...settings.matchInfo };
             }
             syncMatchInfoUI();
+            syncFormConfigUI();
             updateCountdownUI();
         };
+
+        function needsPayment() {
+            return state.kategori === 'non_relawan' && defaultHtmAmount > 0;
+        }
+
+        function syncFormConfigUI() {
+            const htmBadge = document.getElementById('badge-non-relawan-htm');
+            if (htmBadge) {
+                htmBadge.textContent = defaultHtmAmount > 0 ? `HTM ${formatRupiah(defaultHtmAmount)}` : 'Gratis (HTM Rp 0)';
+            }
+            const htmHeading = document.getElementById('step3-htm-heading');
+            if (htmHeading) htmHeading.textContent = formatRupiah(defaultHtmAmount);
+            const htmConfirm = document.getElementById('step3-htm-confirm');
+            if (htmConfirm) htmConfirm.textContent = formatRupiah(defaultHtmAmount);
+
+            const descRelawan = document.getElementById('desc-relawan-code');
+            if (descRelawan) {
+                descRelawan.innerHTML = internalSecretCode
+                    ? 'Khusus Karyawan yang aktif bekerja di biMBA AIUEO / YPAI. <strong class="text-slate-700">Wajib mengisi Kode Internal.</strong>'
+                    : 'Khusus Karyawan yang aktif bekerja di biMBA AIUEO / YPAI. <strong class="text-emerald-700">Gratis tanpa biaya HTM.</strong>';
+            }
+
+            const codeBox = document.getElementById('internal-code-box');
+            if (codeBox && state.kategori === 'relawan') {
+                const shouldShowCode = !state.isAdminManualMode && Boolean(internalSecretCode);
+                codeBox.classList.toggle('hidden', !shouldShowCode);
+            }
+            updateUI();
+        }
 
         function syncMatchInfoUI() {
             const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -1098,7 +1139,7 @@
                 chkNon.classList.remove('text-amber-600');
                 chkNon.classList.add('text-amber-200');
 
-                if (!state.isAdminManualMode) {
+                if (!state.isAdminManualMode && internalSecretCode) {
                     codeBox.classList.remove('hidden');
                     setTimeout(() => document.getElementById('input-internal-code').focus(), 80);
                 } else {
@@ -1144,13 +1185,13 @@
 
         function updateUI() {
             const isRel = state.kategori === 'relawan';
+            const skipStep3 = !needsPayment();
             for (let i = 1; i <= 4; i++) {
                 document.getElementById(`step-${i}`).classList.toggle('hidden', state.currentStep !== i);
             }
 
-            document.getElementById('wrap-dot-3').classList.toggle('hidden', isRel);
-            document.getElementById('wrap-line-2-3').classList.toggle('hidden', isRel);
-
+            document.getElementById('wrap-dot-3').classList.toggle('hidden', skipStep3);
+            document.getElementById('wrap-line-2-3').classList.toggle('hidden', skipStep3);
             const dots = [1, 2, 3, 4];
             dots.forEach(n => {
                 const dot = document.getElementById(`dot-step-${n}`);
@@ -1206,8 +1247,11 @@
                 if (isRel) {
                     htmEl.textContent = 'Gratis (Internal biMBA)';
                     htmEl.className = 'font-bold text-emerald-700 text-right';
+                } else if (defaultHtmAmount <= 0) {
+                    htmEl.textContent = 'Gratis (HTM Rp 0)';
+                    htmEl.className = 'font-bold text-emerald-700 text-right';
                 } else {
-                    htmEl.textContent = `Rp 20.000 (${state.bankTujuan} • Menunggu Verifikasi)`;
+                    htmEl.textContent = `${formatRupiah(defaultHtmAmount)} (${state.bankTujuan} • Menunggu Verifikasi)`;
                     htmEl.className = 'font-bold text-amber-700 text-right';
                 }
                 syncMatchInfoUI();
@@ -1220,7 +1264,7 @@
                     document.getElementById('err-step-1').classList.remove('hidden');
                     return false;
                 }
-                if (state.kategori === 'relawan' && !state.isAdminManualMode) {
+                if (state.kategori === 'relawan' && !state.isAdminManualMode && internalSecretCode) {
                     const inputCode = (document.getElementById('input-internal-code').value || '').trim().toUpperCase();
                     if (inputCode !== internalSecretCode) {
                         document.getElementById('err-internal-code').classList.remove('hidden');
@@ -1288,7 +1332,7 @@
 
         function nextStep() {
             if (!validateStep(state.currentStep)) return;
-            if (state.currentStep === 2 && state.kategori === 'relawan') {
+            if (state.currentStep === 2 && !needsPayment()) {
                 state.currentStep = 4;
             } else if (state.currentStep < 4) {
                 state.currentStep++;
@@ -1298,7 +1342,7 @@
         }
 
         function prevStep() {
-            if (state.currentStep === 4 && state.kategori === 'relawan') {
+            if (state.currentStep === 4 && !needsPayment()) {
                 state.currentStep = 2;
             } else if (state.currentStep > 1) {
                 state.currentStep--;
@@ -1330,6 +1374,7 @@
             });
 
             const isRel = state.kategori === 'relawan';
+            const htmVal = isRel ? 0 : defaultHtmAmount;
             const nowStr = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             const playerObj = {
                 id: state.regId,
@@ -1338,10 +1383,10 @@
                 kategori: state.kategori,
                 posisi: state.posisi,
                 referensi: isRel ? '' : state.referensi,
-                bankTujuan: isRel ? '' : state.bankTujuan,
-                buktiFileName: isRel ? '' : state.buktiFileName,
-                htmAmount: isRel ? 0 : 20000,
-                paymentStatus: isRel ? 'gratis' : 'menunggu',
+                bankTujuan: (isRel || htmVal <= 0) ? '' : state.bankTujuan,
+                buktiFileName: (isRel || htmVal <= 0) ? '' : state.buktiFileName,
+                htmAmount: htmVal,
+                paymentStatus: (isRel || htmVal <= 0) ? 'gratis' : 'menunggu',
                 isAdminManual: state.isAdminManualMode,
                 createdAt: nowStr
             };
@@ -1522,7 +1567,7 @@
             }
 
             const isRel = state.kategori === 'relawan';
-            const stampText = isRel ? 'VERIFIED' : 'LUNAS';
+            const stampText = (isRel || defaultHtmAmount <= 0) ? 'VERIFIED' : 'LUNAS';
 
             // Stempel VERIFIED (Relawan biMBA) / LUNAS (Umum) miring elegan di atas watermark
             ctx.save();
@@ -1547,7 +1592,7 @@
                 ['NO. WHATSAPP', state.wa],
                 ...(isRel ? [] : [['REFERENSI RELAWAN', state.referensi || '-']]),
                 ['POSISI BERMAIN', state.posisi.join(', ')],
-                ['STATUS HTM / KAS', isRel ? 'Gratis (Internal biMBA)' : `Rp 20.000 (${state.bankTujuan})`]
+                ['STATUS HTM / KAS', isRel ? 'Gratis (Internal biMBA)' : (defaultHtmAmount <= 0 ? 'Gratis (HTM Rp 0)' : `${formatRupiah(defaultHtmAmount)} (${state.bankTujuan})`)]
             ];
 
             let y = 374;
@@ -1605,7 +1650,7 @@
             msg += `No. WA: ${state.wa}\n`;
             if (!isRel && state.referensi) msg += `Referensi Relawan: ${state.referensi}\n`;
             msg += `Posisi: ${state.posisi.join(', ')}\n`;
-            msg += `Status HTM: ${isRel ? 'Gratis (Internal)' : `Rp 20.000 (${state.bankTujuan})`}\n\n`;
+            msg += `Status HTM: ${isRel ? 'Gratis (Internal)' : (defaultHtmAmount <= 0 ? 'Gratis (HTM Rp 0)' : `${formatRupiah(defaultHtmAmount)} (${state.bankTujuan})`)}\n\n`;
             msg += `*Jadwal Pertandingan:*\n`;
             msg += `Hari: ${matchInfo.dayDate}\n`;
             msg += `Waktu: ${matchInfo.time}\n`;
@@ -1737,6 +1782,7 @@
                 document.getElementById('admin-match-venue').value = matchInfo.venue;
                 document.getElementById('admin-match-maps').value = matchInfo.mapsUrl;
                 document.getElementById('admin-deadline-input').value = toLocalDatetimeInputValue(deadlineTimestamp);
+                document.getElementById('admin-htm-amount').value = defaultHtmAmount;
                 document.getElementById('admin-internal-code').value = internalSecretCode;
             }
             modal.classList.toggle('hidden');
@@ -1744,11 +1790,13 @@
 
         async function saveInternalCodeSetting() {
             const deadlineVal = document.getElementById('admin-deadline-input').value;
-            const newCode = (document.getElementById('admin-internal-code').value || '').trim().toUpperCase();
-            if (!newCode) {
-                showToast('Kode internal tidak boleh kosong.', 'error');
+            const htmRaw = document.getElementById('admin-htm-amount').value;
+            const parsedHtm = parseInt(htmRaw, 10);
+            if (isNaN(parsedHtm) || parsedHtm < 0) {
+                showToast('Nominal HTM harus berupa angka minimal 0.', 'error');
                 return;
             }
+            const newCode = (document.getElementById('admin-internal-code').value || '').trim().toUpperCase();
             if (deadlineVal) {
                 const parsedDeadline = new Date(deadlineVal).getTime();
                 if (!isNaN(parsedDeadline)) {
@@ -1761,19 +1809,23 @@
                 venue: (document.getElementById('admin-match-venue').value || '').trim() || matchInfo.venue,
                 mapsUrl: (document.getElementById('admin-match-maps').value || '').trim()
             };
+            defaultHtmAmount = parsedHtm;
             internalSecretCode = newCode;
             syncMatchInfoUI();
+            syncFormConfigUI();
             updateCountdownUI();
             if (window.cloudForm && window.cloudForm.isReady()) {
                 await window.cloudForm.saveSettings({
                     deadlineTimestamp,
                     internalSecretCode,
+                    htmAmount: defaultHtmAmount,
                     adminSecretPin,
                     matchInfo
                 });
             }
             toggleAdminSettingsModal();
-            showToast(`Pengaturan jadwal, batas waktu & kode (${internalSecretCode}) berhasil disimpan!`, 'success');
+            const codeLabel = internalSecretCode ? `Kode: ${internalSecretCode}` : 'Tanpa Kode Internal';
+            showToast(`Pengaturan disimpan (HTM ${formatRupiah(defaultHtmAmount)} • ${codeLabel})!`, 'success');
         }
 
         function enableAdminManualMode() {
@@ -2092,6 +2144,7 @@
         // --- 9. INISIALISASI HALAMAN ---
         window.onload = function() {
             syncMatchInfoUI();
+            syncFormConfigUI();
             updateCountdownUI();
             setInterval(updateCountdownUI, 1000);
             updateUI();
@@ -2108,7 +2161,7 @@
         // TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) DI SINI SEBELUM DEPLOY VERCEL:
         // Contoh: 'https://script.google.com/macros/s/AKfycbxxxx.../exec'
         // =========================================================================
-        const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbx-UZkzilc2r4PlUKNteNZcXl86xvcJI41Uq5Y5slC-Q0FgHyMNb3wl1wo2JSvzdbmptA/exec';
+        const GAS_WEBAPP_URL = '';
 
         const isInsideGAS = Boolean(window.google && window.google.script && window.google.script.run);
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
